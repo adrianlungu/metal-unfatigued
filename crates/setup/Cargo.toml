@@ -1,0 +1,13 @@
+[package]
+name = "unfatigued-setup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Installs, changes and removes Metal Unfatigued."
+
+[[bin]]
+name = "metal-unfatigued-setup"
+path = "src/main.rs"
+
+[dependencies]
+unfatigued-core = { path = "../core" }

@@ -1,0 +1,7 @@
+//! The parts of Metal Unfatigued that need neither Windows nor the game.
+
+pub mod install;
+pub mod layout;
+pub mod pe;
+pub mod players;
+pub mod settings;

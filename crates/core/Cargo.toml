@@ -1,0 +1,6 @@
+[package]
+name = "unfatigued-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Settings, screen layout and other logic of Metal Unfatigued that needs no game."

@@ -1,0 +1,19 @@
+[package]
+name = "unfatigued-mod"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Metal Unfatigued: the glide2x.dll the game loads, which hands the drawing on to GlideVK."
+
+[features]
+# For testing: refuse broadcasts the way a VPN does.
+refuse-broadcasts = []
+# For testing without a display: a monitor of 2560x1440.
+large-monitor = []
+
+[lib]
+name = "unfatigued"
+crate-type = ["cdylib"]
+
+[dependencies]
+unfatigued-core = { path = "../core" }
