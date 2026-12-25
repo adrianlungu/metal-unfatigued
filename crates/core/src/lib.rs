@@ -3,5 +3,6 @@
 pub mod install;
 pub mod layout;
 pub mod pe;
+pub mod picture;
 pub mod players;
 pub mod settings;

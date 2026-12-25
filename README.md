@@ -36,6 +36,8 @@ not been tested yet.
 
 - `metal-unfatigued.log` says what the mod did.
 - `metal-unfatigued-crash.txt` says where the game crashed. Please attach both to an issue.
+- If something looks wrong in a battle, press Ctrl+Shift+B. A white border flashes, and
+  `metal-unfatigued-report-1.txt` and `.bmp` have the state of every unit and a screenshot. Nothing is sent.
 
 ## Build
 

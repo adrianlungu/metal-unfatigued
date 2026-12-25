@@ -11,6 +11,7 @@ mod glide;
 mod log;
 mod network;
 mod particles;
+mod report;
 mod screen;
 mod text;
 mod win32;

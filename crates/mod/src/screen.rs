@@ -58,6 +58,8 @@ struct Screen {
     clip: [u32; 4],
     /// How much of the 640x480 the menus have drawn on in this frame.
     drawn: u64,
+    /// Frames left in which a white border is shown.
+    flash: u32,
 }
 
 static SCREEN: Mutex<Option<Screen>> = Mutex::new(None);
@@ -160,6 +162,24 @@ pub fn remember_clip(clip: [u32; 4]) {
 
 /// Blacken what a full-screen menu leaves free. The game only repaints its
 /// 640x480, so the last battle would stay visible beside it.
+/// The size the game draws at.
+pub unsafe fn size(game: Game) -> (u32, u32) {
+    let ours = SCREEN.lock().ok().and_then(|s| s.as_ref().map(|s| s.size));
+    ours.unwrap_or_else(|| {
+        let resolution = game::read::<usize>(game.exe + game::RESOLUTION);
+        ORIGINAL[resolution.min(ORIGINAL.len() - 1)]
+    })
+}
+
+/// Show a white border for a moment, as an answer to a key.
+pub fn flash() {
+    if let Ok(mut screen) = SCREEN.lock() {
+        if let Some(screen) = screen.as_mut() {
+            screen.flash = 20;
+        }
+    }
+}
+
 pub fn before_swap() {
     let Ok(mut screen) = SCREEN.lock() else {
         return;
@@ -171,11 +191,26 @@ pub fn before_swap() {
     if screen.drawn >= full * 9 / 10 {
         for bar in screen.place.bars(screen.size).into_iter().flatten() {
             glide::clip(bar);
-            glide::clear_to_black();
+            glide::clear(0);
         }
         glide::clip(screen.clip);
     }
     screen.drawn = 0;
+    if screen.flash > 0 {
+        screen.flash -= 1;
+        const THICK: u32 = 6;
+        let (w, h) = screen.size;
+        for side in [
+            [0, 0, w, THICK],
+            [0, h - THICK, w, h],
+            [0, 0, THICK, h],
+            [w - THICK, 0, w, h],
+        ] {
+            glide::clip(side);
+            glide::clear(0x00ff_ffff);
+        }
+        glide::clip(screen.clip);
+    }
 }
 
 const GWL_STYLE: i32 = -16;
@@ -278,6 +313,7 @@ pub unsafe fn open(game: Game, rest: [i32; 5]) -> i32 {
             place,
             clip: [0, 0, size.0, size.1],
             drawn: 0,
+            flash: 0,
         });
     }
 

@@ -111,6 +111,8 @@ extern "system" {
         height: i32,
         flags: u32,
     ) -> i32;
+    pub fn GetForegroundWindow() -> isize;
+    pub fn GetAsyncKeyState(key: i32) -> i16;
     pub fn MonitorFromWindow(hwnd: isize, flags: u32) -> isize;
     pub fn GetMonitorInfoA(monitor: isize, info: *mut MonitorInfo) -> i32;
 }

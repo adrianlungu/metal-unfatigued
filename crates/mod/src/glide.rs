@@ -1,6 +1,6 @@
 //! The Glide functions: GlideVK's, with a few replaced.
 use crate::win32::*;
-use crate::{camera, crash, game, log, network, particles, screen, text};
+use crate::{camera, crash, game, log, network, particles, report, screen, text};
 use core::ffi::CStr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
@@ -127,8 +127,17 @@ pub fn clip(rect: [u32; 4]) {
     glidevk!(c"_grClipWindow@16"(x0 => u32, y0 => u32, x1 => u32, y1 => u32))
 }
 
-pub fn clear_to_black() {
-    glidevk!(c"_grBufferClear@12"(0 => u32, 0 => u32, 0 => u32))
+pub fn clear(colour: u32) {
+    glidevk!(c"_grBufferClear@12"(colour => u32, 0 => u32, 0 => u32))
+}
+
+/// The picture on screen, in RGB565 from the top.
+pub fn picture(width: u32, height: u32) -> Vec<u16> {
+    const FRONT_BUFFER: u32 = 0;
+    let mut pixels = vec![0u16; (width * height) as usize];
+    glidevk!(c"_grLfbReadRegion@28"(FRONT_BUFFER => u32, 0 => u32, 0 => u32, width => u32,
+        height => u32, width * 2 => u32, pixels.as_mut_ptr() => *mut u16) -> i32);
+    pixels
 }
 
 #[no_mangle]
@@ -173,7 +182,8 @@ extern "system" fn mu_win_open(
 #[no_mangle]
 extern "system" fn mu_buffer_swap(interval: i32) {
     screen::before_swap();
-    glidevk!(c"_grBufferSwap@4"(interval => i32))
+    glidevk!(c"_grBufferSwap@4"(interval => i32));
+    report::frame();
 }
 
 #[no_mangle]
