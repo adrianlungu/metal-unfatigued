@@ -1,2 +1,5 @@
 [target.i686-pc-windows-gnu]
 linker = "i686-w64-mingw32-gcc"
+# Homebrew's MinGW lacks _Unwind_Resume, so the mod and Setup define it. Ubuntu's
+# has it too: the first one, ours, is taken.
+rustflags = ["-C", "link-arg=-Wl,--allow-multiple-definition"]
