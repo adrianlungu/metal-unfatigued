@@ -12,6 +12,13 @@ A mod for Metal Fatigue (2000). See README.md for what it does and how to build 
 - When the game's options change, it unloads and reloads `GlideRendEng.dll`, often at another address, and calls
   `grSstWinOpen` again. The mod stays loaded (`game::stay_loaded`) and patches each new copy.
 
+## Release
+
+Raise `version` in `Cargo.toml`, commit, and push an annotated tag `vX.Y.Z`. Its message becomes the release's notes.
+GitHub builds and publishes it. Every installed copy then updates itself: `latest.txt` of the latest release has the
+version and hash, and `crates/setup/src/update.rs` reads it. Never rename the two files of a release. Try an update
+before: `UNFATIGUED_RELEASES=http://127.0.0.1:8000/releases scripts/build.sh` makes a Setup that looks there.
+
 ## Testing without a display
 
 The real game runs in a throwaway Wine prefix with no screen or sound:
@@ -22,4 +29,7 @@ The real game runs in a throwaway Wine prefix with no screen or sound:
   Windows' mouse acceleration changes them.
 - Move `TBD/*.avi` away to skip the videos.
 - `--features refuse-broadcasts` on `unfatigued-mod` fakes the VPN problem.
+- `--features lose-packets` loses every tenth packet of a match; `original-pace` keeps the game's own timing.
+- Two players on one Mac: two prefixes, with the Mac's LAN address as `players` in the second. Start and host the
+  first one before the other: both want UDP port 47624.
 - `--features large-monitor` with `mode=fullscreen` draws at 2560x1440, to judge text.

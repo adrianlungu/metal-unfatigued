@@ -8,8 +8,11 @@
 //! The question for games also goes straight to the players in the settings and
 //! to everyone played with before, wherever they are. Their games then appear
 //! in the game's list without anyone typing an address.
+//!
+//! During a match the game also waits less before it sends, see [`quicken`].
+use crate::game::{self, Game};
 use crate::win32::*;
-use crate::{game, glide, log};
+use crate::{glide, log};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
 use std::sync::{Mutex, Once};
 use unfatigued_core::players::{self, Ip};
@@ -66,6 +69,59 @@ static IOCTL: AtomicUsize = AtomicUsize::new(0);
 static CONNECT: AtomicUsize = AtomicUsize::new(0);
 static PLAYED_WITH: Mutex<Vec<Ip>> = Mutex::new(Vec::new());
 
+/// Seconds between two packets to the other players. Each has the orders given
+/// since the last, so this delays every order.
+const SEND_EVERY: (usize, f32, f32) = (0xd_23c4, 0.24, 0.1);
+/// Seconds without an answer until a packet is sent again.
+const REPEAT_AFTER: (usize, f32, f32) = (0xd_23c8, 1.5, 0.5);
+/// How often that happens before the player is dropped: `cmp [esi+0x24], imm8`
+/// in two places. Three times as often, so that it still takes 7.5 seconds.
+const REPEATS: [usize; 2] = [0x39c4, 0x3a90];
+const REPEATS_CODE: [u8; 3] = [0x83, 0x7e, 0x24];
+const REPEATS_COUNT: (u8, u8) = (5, 15);
+
+/// Make multiplayer react faster. Only the sender decides on these, so a player
+/// without the mod can take part.
+pub unsafe fn quicken(game: Game) {
+    let floats = [SEND_EVERY, REPEAT_AFTER];
+    let known = floats.iter().all(|&(at, original, ours)| {
+        let now = game::read::<f32>(game.exe + at);
+        now == original || now == ours
+    }) && REPEATS.iter().all(|&at| {
+        let [a, b, c, count] = game::read::<[u8; 4]>(game.exe + at);
+        [a, b, c] == REPEATS_CODE && (count == REPEATS_COUNT.0 || count == REPEATS_COUNT.1)
+    });
+    if !known {
+        log::write("network: unexpected code in the game, its timing is left as it is");
+        return;
+    }
+    if cfg!(feature = "original-pace") {
+        return;
+    }
+    for (at, _, ours) in floats {
+        game::patch(game.exe + at, ours);
+    }
+    for at in REPEATS {
+        game::patch(game.exe + at + REPEATS_CODE.len(), REPEATS_COUNT.1);
+    }
+}
+
+/// For testing: whether this packet gets lost. Counts what is sent in a match.
+fn lost(to: &Address) -> bool {
+    use std::sync::atomic::AtomicU32;
+    static SENT: AtomicU32 = AtomicU32::new(0);
+    if !cfg!(feature = "lose-packets") || to.ip == [255; 4] || to.port == ASK_FOR_GAMES {
+        return false;
+    }
+    let sent = SENT.fetch_add(1, Relaxed) + 1;
+    if sent.is_multiple_of(100) {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        let seconds = now.map_or(0.0, |now| now.as_secs_f64());
+        log::write(&format!("network: {sent} packets at {seconds:.1}"));
+    }
+    sent.is_multiple_of(10)
+}
+
 /// The broadcast address of a network, unless it has none.
 fn broadcast(interface: &Interface) -> Option<[u8; 4]> {
     let (ip, mask) = (interface.address.ip, interface.mask.ip);
@@ -99,6 +155,9 @@ unsafe extern "system" fn send_to(
     to: *const Address,
     to_length: i32,
 ) -> i32 {
+    if !to.is_null() && to_length >= 16 && lost(&*to) {
+        return length;
+    }
     let sent = send_to_network(socket, data, length, flags, to, to_length);
     if to.is_null() || to_length < 16 || (*to).ip != [255; 4] || (*to).port != ASK_FOR_GAMES {
         return sent;

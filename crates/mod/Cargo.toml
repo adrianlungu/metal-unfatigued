@@ -8,6 +8,10 @@ description = "Metal Unfatigued: the glide2x.dll the game loads, which hands the
 [features]
 # For testing: refuse broadcasts the way a VPN does.
 refuse-broadcasts = []
+# For testing: lose every tenth packet of a match, and log how many are sent.
+lose-packets = []
+# For testing: keep the game's own pace of sending, to compare.
+original-pace = []
 # For testing without a display: a monitor of 2560x1440.
 large-monitor = []
 

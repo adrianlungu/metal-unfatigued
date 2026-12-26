@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds dist/Metal Unfatigued Setup.exe. Needs Rust with the
+# Builds dist/Metal-Unfatigued-Setup.exe and dist/latest.txt, the files of a
+# release. Needs Rust with the
 # i686-pc-windows-gnu target, MinGW-w64, and curl the first time.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,5 +21,9 @@ cargo build --release --target $target -p unfatigued-mod
 export UNFATIGUED_MOD="$PWD/target/$target/release/unfatigued.dll"
 cargo build --release --target $target -p unfatigued-setup
 mkdir -p dist
-cp "target/$target/release/metal-unfatigued-setup.exe" "dist/Metal Unfatigued Setup.exe"
+setup=Metal-Unfatigued-Setup.exe
+cp "target/$target/release/metal-unfatigued-setup.exe" "dist/$setup"
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
+# What installed copies read to find out whether there is a newer version.
+echo "$version $(shasum -a 256 "dist/$setup" | cut -d ' ' -f 1)" > dist/latest.txt
 ls -l dist

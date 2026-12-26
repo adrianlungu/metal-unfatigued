@@ -14,6 +14,8 @@ mod particles;
 mod report;
 mod screen;
 mod text;
+mod units;
+mod update;
 mod win32;
 
 /// Rust's prebuilt library refers to this, but Homebrew's MinGW has it under

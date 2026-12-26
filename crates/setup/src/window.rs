@@ -2,12 +2,28 @@
 use core::ffi::c_void;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use unfatigued_core::install;
+use unfatigued_core::install::{self, Files};
 use unfatigued_core::players;
+use unfatigued_core::release::NAME_AND_VERSION;
 use unfatigued_core::settings::{Mode, Settings};
 
-pub const MOD: &[u8] = include_bytes!(env!("UNFATIGUED_MOD"));
-pub const GLIDEVK: &[u8] = include_bytes!(env!("UNFATIGUED_GLIDEVK"));
+const MOD: &[u8] = include_bytes!(env!("UNFATIGUED_MOD"));
+const GLIDEVK: &[u8] = include_bytes!(env!("UNFATIGUED_GLIDEVK"));
+
+/// This program itself, which is installed too.
+pub fn this_program() -> Vec<u8> {
+    std::env::current_exe()
+        .and_then(std::fs::read)
+        .unwrap_or_default()
+}
+
+pub fn files(this: &[u8]) -> Files<'_> {
+    Files {
+        the_mod: MOD,
+        glidevk: GLIDEVK,
+        setup: this,
+    }
+}
 
 type Procedure = unsafe extern "system" fn(isize, u32, usize, isize) -> isize;
 
@@ -142,6 +158,8 @@ const INSTALL: i32 = 106;
 const REMOVE: i32 = 107;
 const STATUS: i32 = 108;
 const PLAYERS: i32 = 109;
+const UPDATE: i32 = 110;
+const SMOOTH: i32 = 111;
 
 const MODES: [(Mode, &str); 3] = [
     (Mode::Auto, "Automatic"),
@@ -153,7 +171,7 @@ const HEIGHTS: [(u32, &str); 3] = [(600, "Large"), (720, "Medium"), (1200, "Smal
 
 static CHOSEN: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-fn wide(text: &str) -> Vec<u16> {
+pub fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain([0]).collect()
 }
 
@@ -243,8 +261,10 @@ unsafe fn show_folder(hwnd: isize, folder: Option<PathBuf>, status: Option<&str>
         .iter()
         .rposition(|(height, _)| *height <= settings.interface_height);
     select(hwnd, INTERFACE, height.unwrap_or(0));
+    check(hwnd, SMOOTH, settings.smooth_picture);
     check(hwnd, DRAG, settings.middle_drag);
     check(hwnd, EDGE, settings.edge_scroll);
+    check(hwnd, UPDATE, settings.auto_update);
     set_text(hwnd, PLAYERS, &players::list(&settings.players, ", "));
     set_text(
         hwnd,
@@ -310,13 +330,15 @@ unsafe fn clicked(hwnd: isize, id: i32) {
             let settings = Settings {
                 mode: MODES[selected(hwnd, SCREEN).min(MODES.len() - 1)].0,
                 interface_height: height,
+                smooth_picture: is_checked(hwnd, SMOOTH),
                 middle_drag: is_checked(hwnd, DRAG),
                 edge_scroll: is_checked(hwnd, EDGE),
+                auto_update: is_checked(hwnd, UPDATE),
                 players: players::parse(&text(hwnd, PLAYERS)),
                 ..before
             };
             (
-                install::install(&folder, MOD, GLIDEVK, &settings),
+                install::install(&folder, &files(&this_program()), &settings),
                 if was_installed {
                     "Saved."
                 } else {
@@ -371,7 +393,7 @@ pub fn show() {
     const INPUT: u32 = CHILD | 0x80 | TAB; // scrolls
     const BUTTON_FACE: i32 = 15;
     const W: i32 = 440;
-    const H: i32 = 296;
+    const H: i32 = 368;
 
     // SAFETY: ordinary window creation. Every string outlives its call, and
     // the window procedure only runs on this thread.
@@ -396,7 +418,7 @@ pub fn show() {
         let hwnd = CreateWindowExW(
             0,
             class.as_ptr(),
-            wide("Metal Unfatigued").as_ptr(),
+            wide(NAME_AND_VERSION).as_ptr(),
             WINDOW,
             (GetSystemMetrics(0) - width) / 2,
             (GetSystemMetrics(1) - height) / 3,
@@ -449,22 +471,30 @@ pub fn show() {
         let screen = add("COMBOBOX", "", LIST, 0, SCREEN, [120, 52, 160, 200]);
         add("STATIC", "Interface size", CHILD, 0, 0, [16, 90, 100, 18]);
         let size = add("COMBOBOX", "", LIST, 0, INTERFACE, [120, 86, 160, 200]);
+        let smooth = "Smooth picture";
+        add("BUTTON", smooth, CHECK, 0, SMOOTH, [120, 122, 300, 20]);
         let drag = "Drag the map with the middle mouse button";
-        add("BUTTON", drag, CHECK, 0, DRAG, [120, 122, 300, 20]);
+        add("BUTTON", drag, CHECK, 0, DRAG, [120, 146, 300, 20]);
         let edge = "Scroll at the edges of the screen";
-        add("BUTTON", edge, CHECK, 0, EDGE, [120, 146, 300, 20]);
-        add("STATIC", "Players' IPs", CHILD, 0, 0, [16, 180, 100, 18]);
-        add("EDIT", "", INPUT, SUNKEN, PLAYERS, [120, 176, 304, 23]);
-        add("STATIC", "", CHILD, 0, STATUS, [16, 214, 408, 34]);
+        add("BUTTON", edge, CHECK, 0, EDGE, [120, 170, 300, 20]);
+        let update = "Update automatically";
+        add("BUTTON", update, CHECK, 0, UPDATE, [120, 194, 300, 20]);
+        add("STATIC", "Players' IPs", CHILD, 0, 0, [16, 228, 100, 18]);
+        add("EDIT", "", INPUT, SUNKEN, PLAYERS, [120, 224, 304, 23]);
+        add("STATIC", "Problem report", CHILD, 0, 0, [16, 260, 100, 18]);
+        // The keys are in the mod's `report.rs`.
+        let keys = "Ctrl+Shift+B in a battle";
+        add("STATIC", keys, CHILD, 0, 0, [120, 260, 304, 18]);
+        add("STATIC", "", CHILD, 0, STATUS, [16, 286, 408, 34]);
         add(
             "BUTTON",
             "Install",
             BUTTON | 1,
             0,
             INSTALL,
-            [246, 256, 86, 27],
+            [246, 328, 86, 27],
         );
-        add("BUTTON", "Remove", BUTTON, 0, REMOVE, [338, 256, 86, 27]);
+        add("BUTTON", "Remove", BUTTON, 0, REMOVE, [338, 328, 86, 27]);
 
         const CB_ADDSTRING: u32 = 0x143;
         let options = |list: isize, names: &[&str]| {

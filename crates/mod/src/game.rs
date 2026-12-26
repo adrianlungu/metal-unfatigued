@@ -29,6 +29,8 @@ pub const BATTLE_UI: usize = 0x12_29f8;
 pub const EDGE_MARGIN: usize = 0x11_240c;
 /// `?Screen2World@CCamera@@QAEABVCVector@@ABV2@AAV2@@Z`.
 pub const SCREEN_TO_WORLD: usize = 0x5_e590;
+/// Seconds of play, as a float.
+pub const TIME: usize = 0x17_a028;
 
 unsafe fn image(base: usize) -> &'static [u8] {
     let header = core::slice::from_raw_parts(base as *const u8, 0x1000);

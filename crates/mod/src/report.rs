@@ -1,24 +1,21 @@
 //! Ctrl+Shift+B saves a screenshot and the state of every unit, to find out
 //! why something looks wrong. It only reads from the game.
 use crate::game::{self, Game};
+use crate::units::{self, POSITION, ROTATION};
 use crate::win32::*;
 use crate::{glide, log, screen};
 use std::fmt::Write;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::Relaxed};
 use unfatigued_core::picture;
 
+/// Also named in Setup, in the ini file and in the README.
 const KEYS: [i32; 3] = [0x11, 0x10, b'B' as i32]; // Ctrl, Shift, B
 
-/// Every unit by its number, and the player at this computer.
-const UNITS: usize = 0x12_5274;
-const UNIT_COUNT: usize = 0x1_0000;
+/// The player at this computer.
 const PLAYER: usize = 0x12_29b8;
-/// Seconds of play, as a float.
-const TIME: usize = 0x17_a028;
 
 /// Offsets in a unit.
 const OWNER: usize = 0x16;
-const POSITION: usize = 0x154;
 const MODEL: usize = 0x170;
 const HIDDEN_ON_MAP: usize = 0x1fc;
 /// `CRobot`. Its parts and their models are elsewhere, four of each.
@@ -87,24 +84,25 @@ unsafe fn model(text: &mut String, game: Game, name: &str, at: usize) {
     object(text, game, "mesh", word(at + MESH), 7);
 }
 
-unsafe fn units(game: Game) -> String {
+unsafe fn list(game: Game) -> String {
     let mut text = format!(
         "time {} player {} renderer {:x}\r\n",
-        game::read::<f32>(game.exe + TIME),
+        game::read::<f32>(game.exe + game::TIME),
         word(game.exe + PLAYER),
         game.renderer
     );
-    for number in 0..UNIT_COUNT {
-        let unit = game::read::<usize>(game.exe + UNITS + number * 4);
+    for number in 0..units::COUNT {
+        let unit = game::read::<usize>(game.exe + units::ALL + number * 4);
         if unit == 0 || words(unit, (HIDDEN_ON_MAP + 4) / 4).is_empty() {
             continue;
         }
         let class = word(unit).wrapping_sub(game.exe);
         let _ = write!(
             text,
-            "{number} class {class:x} owner {} at {:?} hidden on map {}\r\n",
+            "{number} class {class:x} owner {} at {:?} rotation {:?} hidden on map {}\r\n",
             game::read::<u16>(unit + OWNER),
             game::read::<[f32; 3]>(unit + POSITION),
+            game::read::<[f32; 3]>(unit + ROTATION),
             word(unit + HIDDEN_ON_MAP)
         );
         if class == ROBOT {
@@ -145,7 +143,7 @@ pub fn frame() {
             let first = std::fs::read_to_string(&path).unwrap_or_default();
             let _ = std::fs::write(
                 &path,
-                format!("{first}\r\nA moment later\r\n{}", units(game)),
+                format!("{first}\r\nA moment later\r\n{}", list(game)),
             );
         }
         if !pressed(game) || WAIT.load(Relaxed) > 0 {
@@ -161,7 +159,7 @@ pub fn frame() {
             format!(
                 "Metal Unfatigued {}\r\n{}",
                 env!("CARGO_PKG_VERSION"),
-                units(game)
+                list(game)
             ),
         )
         .and_then(|()| {

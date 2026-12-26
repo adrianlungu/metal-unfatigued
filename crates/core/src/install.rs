@@ -1,6 +1,7 @@
 //! Putting the mod into a game folder and taking it out again.
 use crate::pe::{self, Build};
 use crate::players;
+use crate::release::{self, Version};
 use crate::settings::{self, Settings};
 use std::fs;
 use std::io::{ErrorKind, Read};
@@ -12,6 +13,9 @@ const GLIDEVK: &str = "glidevk.dll";
 /// What was called `glide2x.dll` before.
 const BACKUP: &str = "glide2x.dll.original";
 const LOG: &str = "metal-unfatigued.log";
+/// A newer Setup, while it waits for the game to end.
+pub const UPDATE: &str = "metal-unfatigued-update.exe";
+pub const UPDATE_LOG: &str = "metal-unfatigued-update.log";
 /// Only the mod's DLL contains this: it is part of one of its messages.
 const MARK: &[u8] = b"Run Metal Unfatigued Setup again";
 
@@ -68,6 +72,10 @@ pub fn is_installed(folder: &Path) -> bool {
     fs::read(folder.join(MOD)).is_ok_and(|file| file.windows(MARK.len()).any(|bytes| bytes == MARK))
 }
 
+pub fn installed_version(folder: &Path) -> Option<Version> {
+    Version::of(&fs::read(folder.join(MOD)).ok()?)
+}
+
 pub fn settings(folder: &Path) -> Settings {
     let text = fs::read(folder.join(settings::FILE_NAME)).unwrap_or_default();
     Settings::parse(&String::from_utf8_lossy(&text))
@@ -77,12 +85,21 @@ fn rename(folder: &Path, from: &str, to: &str) -> Result<(), Error> {
     fs::rename(folder.join(from), folder.join(to)).map_err(|error| file_error(from, &error))
 }
 
-/// Write next to the file first, so that a full disk cannot leave half a file.
+/// Leave the file alone if it is the same, so that settings can be saved while
+/// the game runs. Otherwise write next to it first, so that a full disk cannot leave half a file.
 fn write(folder: &Path, name: &str, contents: &[u8]) -> Result<(), Error> {
+    if fs::read(folder.join(name)).is_ok_and(|now| now == contents) {
+        return Ok(());
+    }
     let temporary = format!("{name}.new");
     fs::write(folder.join(&temporary), contents).map_err(|error| file_error(name, &error))?;
-    rename(folder, &temporary, name).inspect_err(|_| {
+    fs::rename(folder.join(&temporary), folder.join(name)).map_err(|error| {
         let _ = fs::remove_file(folder.join(&temporary));
+        // 5: access denied. The folder can be written to, so the file is in use.
+        match error.raw_os_error() {
+            Some(5) if cfg!(windows) => Error::InUse,
+            _ => file_error(name, &error),
+        }
     })
 }
 
@@ -93,21 +110,28 @@ fn delete(folder: &Path, name: &str) -> Result<(), Error> {
     }
 }
 
+pub struct Files<'a> {
+    pub the_mod: &'a [u8],
+    pub glidevk: &'a [u8],
+    /// Stays with the game, to change settings and to look for updates.
+    pub setup: &'a [u8],
+}
+
 /// Install or update the mod, or only change its settings. The first file to
 /// change is the one a running game has open, so that fails before any other.
-pub fn install(
-    folder: &Path,
-    the_mod: &[u8],
-    glidevk: &[u8],
-    settings: &Settings,
-) -> Result<(), Error> {
+pub fn install(folder: &Path, files: &Files, settings: &Settings) -> Result<(), Error> {
     check_game(folder)?;
     if folder.join(MOD).exists() && !is_installed(folder) {
         // Also after someone has put another glide2x.dll over the mod.
         rename(folder, MOD, BACKUP)?;
     }
-    write(folder, MOD, the_mod)
-        .and_then(|()| write(folder, GLIDEVK, glidevk))
+    if installed_version(folder) > Some(Version::own()) {
+        // An older Setup, still around after an update.
+        return write(folder, settings::FILE_NAME, settings.to_ini().as_bytes());
+    }
+    write(folder, MOD, files.the_mod)
+        .and_then(|()| write(folder, GLIDEVK, files.glidevk))
+        .and_then(|()| write(folder, release::SETUP, files.setup))
         .and_then(|()| write(folder, settings::FILE_NAME, settings.to_ini().as_bytes()))
         .inspect_err(|_| {
             // Without its companion the mod would keep the game from starting.
@@ -130,8 +154,18 @@ pub fn remove(folder: &Path) -> Result<(), Error> {
             rename(folder, BACKUP, MOD)?;
         }
     }
-    for name in [GLIDEVK, settings::FILE_NAME, players::FILE_NAME, LOG] {
+    for name in [
+        GLIDEVK,
+        settings::FILE_NAME,
+        players::FILE_NAME,
+        LOG,
+        UPDATE_LOG,
+    ] {
         delete(folder, name)?;
+    }
+    for name in [UPDATE, release::SETUP] {
+        // Fails for the one that is running this, which then stays.
+        let _ = delete(folder, name);
     }
     Ok(())
 }
@@ -189,11 +223,19 @@ mod tests {
     }
 
     fn the_mod(version: &str) -> Vec<u8> {
-        [version.as_bytes(), MARK].concat()
+        [b"Metal Unfatigued ", version.as_bytes(), b"\0", MARK].concat()
+    }
+
+    fn files(the_mod: &[u8]) -> Files<'_> {
+        Files {
+            the_mod,
+            glidevk: b"vk",
+            setup: b"setup",
+        }
     }
 
     fn put(folder: &Folder, version: &str) {
-        install(&folder.0, &the_mod(version), b"vk", &Settings::default()).unwrap();
+        install(&folder.0, &files(&the_mod(version)), &Settings::default()).unwrap();
     }
 
     #[test]
@@ -201,10 +243,10 @@ mod tests {
         let folder = Folder::new("restore");
         fs::write(folder.0.join(MOD), "nGlide").unwrap();
         let before = folder.names();
-        put(&folder, "1");
+        put(&folder, "0.1.0");
         assert!(is_installed(&folder.0));
         assert_eq!(folder.text(BACKUP).as_deref(), Some("nGlide"));
-        put(&folder, "2");
+        put(&folder, "0.2.0");
         assert_eq!(folder.text(BACKUP).as_deref(), Some("nGlide"));
         remove(&folder.0).unwrap();
         assert_eq!(folder.text(MOD).as_deref(), Some("nGlide"));
@@ -217,7 +259,7 @@ mod tests {
     fn works_without_a_glide_of_its_own() {
         let folder = Folder::new("none");
         let before = folder.names();
-        put(&folder, "1");
+        put(&folder, "0.1.0");
         remove(&folder.0).unwrap();
         assert_eq!(folder.names(), before);
     }
@@ -226,10 +268,10 @@ mod tests {
     fn keeps_a_glide_that_replaced_the_mod() {
         let folder = Folder::new("replaced");
         fs::write(folder.0.join(MOD), "old").unwrap();
-        put(&folder, "1");
+        put(&folder, "0.1.0");
         fs::write(folder.0.join(MOD), "newer").unwrap();
         assert!(!is_installed(&folder.0));
-        put(&folder, "2");
+        put(&folder, "0.2.0");
         assert_eq!(folder.text(BACKUP).as_deref(), Some("newer"));
         fs::write(folder.0.join(MOD), "newest").unwrap();
         remove(&folder.0).unwrap();
@@ -244,8 +286,25 @@ mod tests {
             interface_height: 900,
             ..Settings::default()
         };
-        install(&folder.0, &the_mod("1"), b"vk", &changed).unwrap();
+        install(&folder.0, &files(&the_mod("0.1.0")), &changed).unwrap();
         assert_eq!(settings(&folder.0), changed);
+    }
+
+    #[test]
+    fn an_older_setup_only_changes_settings() {
+        let folder = Folder::new("older");
+        put(&folder, "0.1.0");
+        let newer = the_mod("99.0.0");
+        fs::write(folder.0.join(MOD), &newer).unwrap();
+        fs::write(folder.0.join(settings::FILE_NAME), "later = 1\r\n").unwrap();
+        let changed = Settings {
+            edge_scroll: false,
+            ..settings(&folder.0)
+        };
+        install(&folder.0, &files(&the_mod("0.2.0")), &changed).unwrap();
+        assert_eq!(fs::read(folder.0.join(MOD)).unwrap(), newer);
+        assert_eq!(settings(&folder.0), changed);
+        assert_eq!(changed.unknown, ["later = 1"]);
     }
 
     #[test]
@@ -257,7 +316,7 @@ mod tests {
         };
         folder.program("MFatigue.exe", other);
         let before = folder.names();
-        let result = install(&folder.0, &the_mod("1"), b"vk", &Settings::default());
+        let result = install(&folder.0, &files(&the_mod("0.1.0")), &Settings::default());
         assert_eq!(result, Err(Error::OtherVersion("MFatigue.exe")));
         assert_eq!(folder.names(), before);
         assert_eq!(check_game(&std::env::temp_dir()), Err(Error::NoGame));

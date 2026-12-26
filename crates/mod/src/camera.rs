@@ -40,6 +40,12 @@ const HIDDEN_BY_MENU: usize = 0xf28;
 /// The renderer's screen regions; the battlefield is the third.
 const BATTLEFIELD: usize = 0xa_7328 + 2 * 16;
 
+/// The farthest zoom: a constant the game compares with, and the value it then
+/// sets with `mov [esi+0x90], imm32`.
+const FARTHEST: f32 = -600.0;
+const FARTHEST_COMPARED: usize = 0xd_a0c4;
+const FARTHEST_SET: (usize, [u8; 6]) = (0x5_d13d, [0xc7, 0x86, 0x90, 0, 0, 0]);
+
 const NO_EDGE: i32 = -1_000_000;
 const EDGE: i32 = 8;
 
@@ -142,11 +148,25 @@ unsafe extern "system" fn get_device_state(
     result
 }
 
+unsafe fn set_farthest(game: Game, percent: u32) {
+    let (set, code) = (game.exe + FARTHEST_SET.0, FARTHEST_SET.1);
+    let places = [game.exe + FARTHEST_COMPARED, set + code.len()];
+    let farthest = FARTHEST * percent as f32 / 100.0;
+    let known = |&at: &usize| [FARTHEST, farthest].contains(&game::read::<f32>(at));
+    if game::read::<[u8; 6]>(set) == code && places.iter().all(known) {
+        for at in places {
+            game::patch(at, farthest);
+        }
+        log::write(&format!("camera: zooms out to {percent}%"));
+    }
+}
+
 /// Replace the mouse's method table once the game has a mouse. GlideVK may
 /// have done the same before; its methods are then the ones called from here.
 pub unsafe fn install(game: Game) {
     let settings = glide::settings();
     set_edge(game, settings.edge_scroll);
+    set_farthest(game, settings.zoom_out);
     if !settings.middle_drag {
         return;
     }

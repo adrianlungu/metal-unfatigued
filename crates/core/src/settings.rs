@@ -22,15 +22,22 @@ pub struct Settings {
     /// everything else larger. The picture is always drawn at full resolution.
     pub interface_height: u32,
     pub sharp_text: bool,
+    /// Smooth edges and distant ground, or the pixels as GlideVK draws them.
+    pub smooth_picture: bool,
     pub middle_drag: bool,
     /// In percent: 100 keeps the ground under the hand.
     pub drag_speed: u32,
     pub drag_inverted: bool,
     pub edge_scroll: bool,
+    /// How far the view can zoom out, in percent of the original game.
+    pub zoom_out: u32,
     /// Addresses to look for games at, besides the local network.
     pub players: Vec<Ip>,
     pub network_fix: bool,
     pub crash_report: bool,
+    pub auto_update: bool,
+    /// Lines of a newer version, kept as they are.
+    pub unknown: Vec<String>,
 }
 
 /// Below 600 lines the toolbar's lower panels do not fit.
@@ -44,13 +51,17 @@ impl Default for Settings {
             window: None,
             interface_height: 720,
             sharp_text: true,
+            smooth_picture: true,
             middle_drag: true,
             drag_speed: 100,
             drag_inverted: false,
             edge_scroll: true,
+            zoom_out: 150,
             players: Vec::new(),
             network_fix: true,
             crash_report: true,
+            auto_update: true,
+            unknown: Vec::new(),
         }
     }
 }
@@ -70,7 +81,7 @@ fn size(value: &str) -> Option<(u32, u32)> {
 }
 
 impl Settings {
-    /// Unknown names and values that make no sense keep the default.
+    /// Values that make no sense keep the default.
     pub fn parse(text: &str) -> Self {
         let mut s = Self::default();
         for line in text.lines() {
@@ -90,11 +101,13 @@ impl Settings {
             match name.trim().to_ascii_lowercase().as_str() {
                 "widescreen" => set(&mut s.widescreen),
                 "sharp_text" => set(&mut s.sharp_text),
+                "smooth_picture" => set(&mut s.smooth_picture),
                 "middle_drag" => set(&mut s.middle_drag),
                 "drag_inverted" => set(&mut s.drag_inverted),
                 "edge_scroll" => set(&mut s.edge_scroll),
                 "network_fix" => set(&mut s.network_fix),
                 "crash_report" => set(&mut s.crash_report),
+                "auto_update" => set(&mut s.auto_update),
                 "mode" => {
                     s.mode = match value.to_ascii_lowercase().as_str() {
                         "fullscreen" => Mode::FullScreen,
@@ -115,7 +128,13 @@ impl Settings {
                         s.drag_speed = value.clamp(10, 500);
                     }
                 }
-                _ => {}
+                "zoom_out" => {
+                    if let Ok(value) = value.parse::<u32>() {
+                        s.zoom_out = value.clamp(100, 200);
+                    }
+                }
+                "" => {}
+                _ => s.unknown.push(line.into()),
             }
         }
         s
@@ -132,6 +151,7 @@ impl Settings {
             Some((w, h)) => format!("{w}x{h}"),
             None => "auto".into(),
         };
+        let unknown: String = self.unknown.iter().map(|l| format!("{l}\r\n")).collect();
         format!(
             "; Metal Unfatigued. Changes apply the next time the game starts.\r\n\
              \r\n\
@@ -144,6 +164,7 @@ impl Settings {
              ; 600 to 1200. Smaller makes the toolbar and text larger.\r\n\
              interface_height = {}\r\n\
              sharp_text = {}\r\n\
+             smooth_picture = {}\r\n\
              \r\n\
              [camera]\r\n\
              middle_drag = {}\r\n\
@@ -151,6 +172,8 @@ impl Settings {
              drag_speed = {}\r\n\
              drag_inverted = {}\r\n\
              edge_scroll = {}\r\n\
+             ; 100 to 200 percent of what the game allows\r\n\
+             zoom_out = {}\r\n\
              \r\n\
              [multiplayer]\r\n\
              ; IP addresses whose games to list too, separated by commas\r\n\
@@ -159,18 +182,25 @@ impl Settings {
              network_fix = {}\r\n\
              \r\n\
              [fixes]\r\n\
+             ; Ctrl+Shift+B in a battle saves a screenshot and a report next to the game\r\n\
              ; writes metal-unfatigued-crash.txt when the game crashes\r\n\
-             crash_report = {}\r\n",
+             crash_report = {}\r\n\
+             ; looks on GitHub when the game starts, installs when it ends\r\n\
+             auto_update = {}\r\n{}",
             yes(self.widescreen),
             self.interface_height,
             yes(self.sharp_text),
+            yes(self.smooth_picture),
             yes(self.middle_drag),
             self.drag_speed,
             yes(self.drag_inverted),
             yes(self.edge_scroll),
+            self.zoom_out,
             players::list(&self.players, ", "),
             yes(self.network_fix),
             yes(self.crash_report),
+            yes(self.auto_update),
+            unknown,
         )
     }
 }
@@ -187,13 +217,17 @@ mod tests {
             window: Some((1600, 900)),
             interface_height: 800,
             sharp_text: false,
+            smooth_picture: false,
             middle_drag: false,
             drag_speed: 150,
             drag_inverted: true,
             edge_scroll: false,
+            zoom_out: 120,
             players: vec![[192, 168, 1, 20], [100, 64, 0, 5]],
             network_fix: false,
             crash_report: false,
+            auto_update: false,
+            unknown: vec!["later = 1".into()],
         };
         for settings in [Settings::default(), changed] {
             assert_eq!(Settings::parse(&settings.to_ini()), settings);

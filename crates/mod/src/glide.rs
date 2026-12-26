@@ -1,6 +1,6 @@
 //! The Glide functions: GlideVK's, with a few replaced.
 use crate::win32::*;
-use crate::{camera, crash, game, log, network, particles, report, screen, text};
+use crate::{camera, crash, game, log, network, particles, report, screen, text, units, update};
 use core::ffi::CStr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
@@ -40,6 +40,9 @@ extern "C" fn mu_resolve() {
         // whether the player wants a window.
         windowed();
         std::env::set_var("GLIDEVK_WINDOWED", "1");
+    }
+    if !settings().smooth_picture {
+        std::env::set_var("GLIDEVK_SMOOTH", "0");
     }
     // SAFETY: plain loader calls. The table is only ever filled with addresses
     // of functions that take the same arguments as the ones exported here.
@@ -152,6 +155,9 @@ extern "system" fn mu_win_open(
 ) -> i32 {
     let rest = [refresh, format, origin, colour, auxiliary];
     game::stay_loaded();
+    if settings().auto_update {
+        update::look();
+    }
     let Some(game) = game::look() else {
         log::write("not the known build of the game: nothing is changed");
         return win_open(hwnd, resolution, rest);
@@ -164,6 +170,7 @@ extern "system" fn mu_win_open(
         }
         if settings().network_fix {
             network::install();
+            network::quicken(game);
         }
         particles::guard(game);
         if settings().sharp_text {
@@ -183,6 +190,11 @@ extern "system" fn mu_win_open(
 extern "system" fn mu_buffer_swap(interval: i32) {
     screen::before_swap();
     glidevk!(c"_grBufferSwap@4"(interval => i32));
+    if let Some(game) = game::find() {
+        // SAFETY: `game` is the build the offsets are for, and this is the
+        // game's main thread, between frames.
+        unsafe { units::frame(game) };
+    }
     report::frame();
 }
 
