@@ -7,13 +7,14 @@ cd "$(dirname "$0")/.."
 
 # GLIDEVK=file builds with a GlideVK that is not released yet, for testing.
 glidevk=vendor/glidevk.dll
-url=https://github.com/adrianlungu/GlideVK/releases/download/v0.1.4/glide2x.dll
-sum=57a9e3f7b0cda6bdcca8af442faec30835e1e5213f772fff7e82de3a4c8bc9d3
+url=https://github.com/adrianlungu/GlideVK/releases/download/v0.1.5/glide2x.dll
+sum=9307b9ff0e3e85f4155fb3209caea32054411a9dd8b0b947ecceb0a1b33c48e2
 if [ -n "${GLIDEVK:-}" ]; then
     export UNFATIGUED_GLIDEVK_FILE="$GLIDEVK"
 else
-    [ -f "$glidevk" ] || curl -fL --output "$glidevk" "$url"
-    echo "$sum  $glidevk" | shasum -a 256 -c -
+    check() { echo "$sum  $glidevk" | shasum -a 256 -c -; }
+    # Missing, or from an older GlideVK.
+    check 2>/dev/null || { curl -fL --output "$glidevk" "$url" && check; }
 fi
 
 target=i686-pc-windows-gnu
