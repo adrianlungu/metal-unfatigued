@@ -1,64 +1,73 @@
 # Metal Unfatigued
 
-Metal Fatigue (2000) on today's screens: widescreen, menus in their right shape, zooming out further, moving
-the map with the middle mouse button, sharper text, and multiplayer that works while a VPN is connected, lists the
-games of people you know and recovers faster from a bad connection. The ground of the brown planet has a new
-surface. Units no longer turn invisible on Apple silicon. It comes with
-[GlideVK](https://github.com/adrianlungu/GlideVK), which does the drawing.
+A mod that brings **Metal Fatigue** (2000) to today's screens, and fixes a few things on the way.
 
-It works with the version of the game on GOG and Steam, and changes none of the game's own files. So far it has
-only been tested under Wine on an Apple silicon Mac; it is meant to work on Windows too.
+**[Download Setup](https://github.com/adrianlungu/metal-unfatigued/releases/latest/download/Metal-Unfatigued-Setup.exe)** · [All versions](https://github.com/adrianlungu/metal-unfatigued/releases)
+
+## What you get
+
+- **Widescreen** in any size, with undistorted menus and sharper text
+- **A smoother picture**, drawn by [GlideVK](https://github.com/adrianlungu/GlideVK) (included)
+- **New ground** on the brown planet; the others follow
+- **More overview:** zoom out further, move the map with the middle mouse button
+- **Better multiplayer:** works with a VPN on, lists the games of people you know, copes with bad connections
+- **No more invisible units** on Apple silicon
+- **Updates itself**
+
+The game's own files are never changed.
 
 ## Install
 
-Run [Metal-Unfatigued-Setup.exe](https://github.com/adrianlungu/metal-unfatigued/releases/latest/download/Metal-Unfatigued-Setup.exe)
-where the game is installed: on a Mac with Rum, in the game's bottle. The same program changes the settings and
-removes everything again.
+1. Get the **GOG or Steam** version of the game.
+2. Run **Setup** where the game is installed. On a Mac with Rum, run it in the game's bottle.
+3. In the game, keep **Glide** as the driver, and any resolution except 640x480.
 
-A copy of it stays in the game's folder. Whenever the game starts, that copy looks on GitHub for a new version, and
-installs it after the game has ended. "Update automatically" in Setup turns this off.
+Run Setup again to change settings or remove the mod.
 
-In the game, keep Glide as the driver, and any resolution except 640x480.
-
-Everyone in a multiplayer game should use the same version.
-
-## Settings
-
-Setup has the common ones. All of them are in `metal-unfatigued.ini`, next to the game.
-
-`interface_height` decides how large the toolbar and text are, not how sharp the game is. The game believes its
-screen is that many lines high; the picture is always drawn at the full size of the window or screen.
-
-`new_ground = no` brings the original ground back. The new one is painted while you play: the game's map still
-decides what is where, and its files stay as they are. So far only the brown planet has it.
+> Tested on Apple silicon Macs. It should work on Windows, but nobody has tried yet.
 
 ## Multiplayer
 
-Games of people you have played with show up in the list by themselves, also outside your own network. To see
-someone's games before that, enter their IP address once under "Players' IPs" in Setup. Remembered addresses are in
-`metal-unfatigued-players.txt`. Over the internet, both
-players' routers have to let the game through (TCP and UDP 2300-2400 and 47624), or both use the same VPN. That has
-not been tested yet.
+- **Everyone needs the same version** of the mod.
+- **First time with someone?** Enter their IP address under "Players' IPs" in Setup. After that, their games show up by themselves.
+- **Over the internet** (not tested yet): use the same VPN, or open TCP and UDP ports 2300-2400 and 47624 on both routers.
 
-## When something goes wrong
+## Settings
 
-- `metal-unfatigued.log` says what the mod did, and `metal-unfatigued-update.log` what became of an update.
-- `metal-unfatigued-crash.txt` says where the game crashed. Please attach it and the log to an issue.
-- If something looks wrong in a battle, press Ctrl+Shift+B. A white border flashes, and
-  `metal-unfatigued-report-1.txt` and `.bmp` have the state of every unit and a screenshot. Nothing is sent.
+Setup has the common ones. The rest are in `metal-unfatigued.ini`, next to the game:
 
-## Build
+| Setting | What it does |
+| --- | --- |
+| `new_ground = no` | Brings the original ground back |
+| `smooth_picture = no` | Shows the raw, unsmoothed look |
+| `interface_height` | 600 to 1200; smaller makes the toolbar and text larger |
+| `zoom_out` | 100 to 200 percent of the original |
+| `auto_update = no` | Stops automatic updates |
+
+## Something wrong?
+
+[Open an issue](https://github.com/adrianlungu/metal-unfatigued/issues) and attach these files from the game's folder:
+
+- **It looks wrong:** press **Ctrl+Shift+B** in the battle, then attach `metal-unfatigued-report-1.txt` and `.bmp`
+- **It crashed:** `metal-unfatigued-crash.txt`
+- **Always:** `metal-unfatigued.log`
+
+Nothing is sent by itself.
+
+<details>
+<summary><b>Building it yourself</b></summary>
+
+Needs Rust with the `i686-pc-windows-gnu` target, and MinGW-w64.
 
     scripts/build.sh      # dist/Metal-Unfatigued-Setup.exe
     cargo test            # everything that needs no game
 
-Needs Rust with the `i686-pc-windows-gnu` target, and MinGW-w64.
-
-- `crates/core`: settings, screen layout, installing. Runs and is tested anywhere.
+- `crates/core`: settings, screen layout, painting the ground, installing. Tested without the game.
 - `crates/mod`: the `glide2x.dll` the game loads. It adjusts the running game and passes drawing on to GlideVK.
-- `crates/mod/ground.bin`: the materials of the new ground, made with an image generator (Z-Image Turbo) from
-  descriptions only, without any of the game's pictures. `crates/core/src/ground.rs` describes the file.
+- `crates/mod/ground.bin`: the ground materials, made with an image generator (Z-Image Turbo) from descriptions only.
 - `crates/setup`: the setup program, with the mod and GlideVK inside.
+
+</details>
 
 ## License
 
