@@ -8,7 +8,8 @@ A mod that brings **Metal Fatigue** (2000) to today's screens, and fixes a few t
 
 - **Widescreen** in any size, with undistorted menus and sharper text
 - **A smoother picture**, drawn by [GlideVK](https://github.com/adrianlungu/GlideVK) (included)
-- **New ground** on the brown planet; the others follow
+- **New ground textures** for the brown planet: tick them in Setup (still being tested)
+- **A real window:** move it, and the game goes on while you use another program
 - **More overview:** zoom out further, move the map with the middle mouse button
 - **Better multiplayer:** works with a VPN on, lists the games of people you know, copes with bad connections
 - **No more invisible units** on Apple silicon
@@ -38,7 +39,6 @@ Setup has the common ones. The rest are in `metal-unfatigued.ini`, next to the g
 
 | Setting | What it does |
 | --- | --- |
-| `new_ground = no` | Brings the original ground back |
 | `smooth_picture = no` | Shows the raw, unsmoothed look |
 | `interface_height` | 600 to 1200; smaller makes the toolbar and text larger |
 | `zoom_out` | 100 to 200 percent of the original |

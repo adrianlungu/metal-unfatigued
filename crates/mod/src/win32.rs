@@ -79,6 +79,11 @@ pub struct ExceptionPointers {
 #[link(name = "kernel32")]
 extern "system" {
     pub fn GetLastError() -> u32;
+    pub fn GetCurrentThreadId() -> u32;
+    pub fn OpenThread(access: u32, inherit: i32, id: u32) -> isize;
+    pub fn SuspendThread(thread: isize) -> u32;
+    pub fn ResumeThread(thread: isize) -> u32;
+    pub fn GetThreadContext(thread: isize, context: *mut u32) -> i32;
     pub fn SetLastError(error: u32);
     pub fn AddVectoredExceptionHandler(
         first: u32,
@@ -101,6 +106,21 @@ extern "system" {
     pub fn GetWindowLongA(hwnd: isize, index: i32) -> i32;
     pub fn SetWindowLongA(hwnd: isize, index: i32, value: i32) -> i32;
     pub fn GetClientRect(hwnd: isize, rect: *mut Rect) -> i32;
+    pub fn DefWindowProcA(hwnd: isize, message: u32, wide: usize, long: isize) -> isize;
+    pub fn CallWindowProcA(
+        procedure: usize,
+        hwnd: isize,
+        message: u32,
+        wide: usize,
+        long: isize,
+    ) -> isize;
+    pub fn SetWindowTextA(hwnd: isize, text: *const c_char) -> i32;
+    pub fn GetWindowRect(hwnd: isize, rect: *mut Rect) -> i32;
+    pub fn ClientToScreen(hwnd: isize, point: *mut [i32; 2]) -> i32;
+    pub fn GetCursorPos(point: *mut [i32; 2]) -> i32;
+    pub fn SetCursor(cursor: isize) -> isize;
+    pub fn LoadCursorA(module: usize, name: usize) -> isize;
+    pub fn SetClassLongA(hwnd: isize, index: i32, value: i32) -> u32;
     pub fn AdjustWindowRectEx(rect: *mut Rect, style: u32, menu: i32, ex_style: u32) -> i32;
     pub fn SetWindowPos(
         hwnd: isize,

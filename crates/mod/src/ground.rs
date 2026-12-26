@@ -487,6 +487,26 @@ unsafe extern "C" fn mu_ground_bound(stack: usize, tile: usize) {
     }
 }
 
+/// For the log of a game that hangs. Never waits.
+pub fn state() -> String {
+    let state = match STATE.try_lock() {
+        Ok(state) => state.as_ref().map_or("not in use".into(), |state| {
+            let ready = state.pictures.values().filter(|p| p.ready).count();
+            format!("{ready} of {} pictures", state.pictures.len())
+        }),
+        Err(_) => "busy".into(),
+    };
+    let shared = match SHARED.try_lock() {
+        Ok(shared) => format!(
+            "{} to paint, {} painted",
+            shared.orders.len(),
+            shared.done.len()
+        ),
+        Err(_) => "painters busy".into(),
+    };
+    format!("{state}, {shared}")
+}
+
 /// Once per frame, between frames: hand over what has been painted.
 pub fn frame() {
     let Some(functions) = functions() else { return };
@@ -510,6 +530,10 @@ pub fn frame() {
             // SAFETY: the picture has that many pixels.
             entry.ready =
                 unsafe { (functions.add)(key, side, side, detail, picture.as_ptr()) } != 0;
+            static FIRST: AtomicU32 = AtomicU32::new(0);
+            if !entry.ready && FIRST.fetch_add(1, Relaxed) == 0 {
+                log::write("ground: GlideVK did not take a picture");
+            }
         }
     }
     while state.pictures.len() > MOST_PICTURES {

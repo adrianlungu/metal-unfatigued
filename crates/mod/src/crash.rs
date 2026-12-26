@@ -7,7 +7,7 @@ use std::sync::Once;
 static PREVIOUS: AtomicUsize = AtomicUsize::new(0);
 
 /// `module+offset` for an address inside one.
-unsafe fn name(address: usize) -> Option<String> {
+pub unsafe fn name(address: usize) -> Option<String> {
     const FROM_ADDRESS_UNCHANGED: u32 = 6;
     let mut module = 0;
     if GetModuleHandleExA(FROM_ADDRESS_UNCHANGED, address as *const _, &mut module) == 0 {

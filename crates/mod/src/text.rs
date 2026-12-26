@@ -24,7 +24,57 @@ unsafe extern "thiscall" fn draw_font(font: usize, a: usize, b: usize, c: usize)
 }
 
 unsafe extern "thiscall" fn draw_scaled(font: usize, a: usize, b: usize, c: usize) -> usize {
-    draw(SCALED_FONT.1, font, a, b, c)
+    let result = draw(SCALED_FONT.1, font, a, b, c);
+    let text = game::read::<Text>(a);
+    if text.at != 0 && game::read::<[f32; 2]>(text.at) == LAST_IN_MAIN_MENU {
+        draw_version(&text, font, b, c);
+    }
+    result
+}
+
+/// A text in a menu, as its font gets it.
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Text {
+    before: [u32; 3],
+    /// Its position on the menus' 640x480, as floats, and a third one.
+    at: usize,
+    unknown: u32,
+    /// Red, green and blue, as floats.
+    colour: usize,
+    unknown2: [u32; 2],
+    /// An object with the letters after its first 12 bytes.
+    letters: usize,
+    rest: [u32; 11],
+}
+
+/// "Intro", whatever the language.
+const LAST_IN_MAIN_MENU: [f32; 2] = [42.0, 425.0];
+
+/// The version of the mod, on the picture beside the main menu, so that players
+/// can compare theirs.
+unsafe fn draw_version(like: &Text, font: usize, b: usize, c: usize) {
+    const AT: [f32; 2] = [334.0, 458.0];
+    let mut letters = [0u8; 12 + 40];
+    letters[..12].copy_from_slice(&game::read::<[u8; 12]>(like.letters));
+    let version = log::version();
+    let version = version.as_bytes();
+    let length = version.len().min(39);
+    letters[12..12 + length].copy_from_slice(&version[..length]);
+    let mut at = game::read::<[f32; 3]>(like.at);
+    at[..2].copy_from_slice(&AT);
+    let text = Text {
+        at: at.as_ptr() as usize,
+        letters: letters.as_ptr() as usize,
+        ..*like
+    };
+    draw(
+        SCALED_FONT.1,
+        font,
+        core::ptr::from_ref(&text) as usize,
+        b,
+        c,
+    );
 }
 
 pub unsafe fn install(game: Game) {

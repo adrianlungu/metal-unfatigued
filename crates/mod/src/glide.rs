@@ -1,7 +1,8 @@
 //! The Glide functions: GlideVK's, with a few replaced.
 use crate::win32::*;
 use crate::{
-    camera, crash, game, ground, log, network, particles, report, screen, text, units, update,
+    background, camera, crash, game, ground, log, mouse, network, particles, report, screen, text,
+    units, update, watchdog,
 };
 use core::ffi::CStr;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -189,6 +190,9 @@ extern "system" fn mu_win_open(
             win_open(hwnd, resolution, rest)
         };
         camera::install(game);
+        mouse::install(game);
+        background::install(game);
+        watchdog::install();
         opened
     }
 }
@@ -203,6 +207,7 @@ extern "system" fn mu_buffer_swap(interval: i32) {
         unsafe { units::frame(game) };
     }
     ground::frame();
+    watchdog::frame();
     report::frame();
 }
 

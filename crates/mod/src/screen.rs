@@ -160,8 +160,12 @@ pub fn remember_clip(clip: [u32; 4]) {
     }
 }
 
-/// Blacken what a full-screen menu leaves free. The game only repaints its
-/// 640x480, so the last battle would stay visible beside it.
+/// Where the menus are on the screen.
+pub unsafe fn menu_place(game: Game) -> MenuPlace {
+    let ours = SCREEN.lock().ok().and_then(|s| s.as_ref().map(|s| s.place));
+    ours.unwrap_or_else(|| MenuPlace::stretched(size(game)))
+}
+
 /// The size the game draws at.
 pub unsafe fn size(game: Game) -> (u32, u32) {
     let ours = SCREEN.lock().ok().and_then(|s| s.as_ref().map(|s| s.size));
@@ -180,6 +184,8 @@ pub fn flash() {
     }
 }
 
+/// Blacken what a full-screen menu leaves free. The game only repaints its
+/// 640x480, so the last battle would stay visible beside it.
 pub fn before_swap() {
     let Ok(mut screen) = SCREEN.lock() else {
         return;
@@ -298,6 +304,10 @@ pub unsafe fn open(game: Game, rest: [i32; 5]) -> i32 {
     game::patch(game.renderer + SIZES + index * 8, size);
 
     let mut place = MenuPlace::centred(size);
+    // Also seen during a battle, if there is a title bar.
+    if let Ok(title) = std::ffi::CString::new(format!("Metal Fatigue - {}", log::version())) {
+        SetWindowTextA(hwnd, title.as_ptr());
+    }
     if !patch_menus(game) {
         log::write("menus: unexpected code in the renderer, left as they are");
         place = MenuPlace::stretched(size);

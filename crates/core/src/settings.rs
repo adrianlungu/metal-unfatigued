@@ -24,6 +24,7 @@ pub struct Settings {
     pub sharp_text: bool,
     /// Smooth edges and distant ground, or the pixels as GlideVK draws them.
     pub smooth_picture: bool,
+    /// Off: one computer hung at the start of a match with it.
     pub new_ground: bool,
     pub middle_drag: bool,
     /// In percent: 100 keeps the ground under the hand.
@@ -53,7 +54,7 @@ impl Default for Settings {
             interface_height: 720,
             sharp_text: true,
             smooth_picture: true,
-            new_ground: true,
+            new_ground: false,
             middle_drag: true,
             drag_speed: 100,
             drag_inverted: false,
@@ -104,7 +105,10 @@ impl Settings {
                 "widescreen" => set(&mut s.widescreen),
                 "sharp_text" => set(&mut s.sharp_text),
                 "smooth_picture" => set(&mut s.smooth_picture),
-                "new_ground" => set(&mut s.new_ground),
+                "ground_textures" => set(&mut s.new_ground),
+                // 0.2.2 wrote "yes" for everyone, so it does not mean that
+                // somebody chose it.
+                "new_ground" => {}
                 "middle_drag" => set(&mut s.middle_drag),
                 "drag_inverted" => set(&mut s.drag_inverted),
                 "edge_scroll" => set(&mut s.edge_scroll),
@@ -169,7 +173,7 @@ impl Settings {
              sharp_text = {}\r\n\
              smooth_picture = {}\r\n\
              ; repaints the ground of some planets with new materials\r\n\
-             new_ground = {}\r\n\
+             ground_textures = {}\r\n\
              \r\n\
              [camera]\r\n\
              middle_drag = {}\r\n\
@@ -216,6 +220,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_new_ground_of_0_2_2_does_not_stay_on() {
+        let settings = Settings::parse("new_ground = yes\r\n");
+        assert!(!settings.new_ground);
+        assert!(!settings.to_ini().contains("new_ground"));
+        assert!(Settings::parse("ground_textures = yes").new_ground);
+    }
+
+    #[test]
     fn survives_a_round_trip() {
         let changed = Settings {
             widescreen: false,
@@ -224,7 +236,7 @@ mod tests {
             interface_height: 800,
             sharp_text: false,
             smooth_picture: false,
-            new_ground: false,
+            new_ground: true,
             middle_drag: false,
             drag_speed: 150,
             drag_inverted: true,

@@ -160,6 +160,7 @@ const STATUS: i32 = 108;
 const PLAYERS: i32 = 109;
 const UPDATE: i32 = 110;
 const SMOOTH: i32 = 111;
+const GROUND: i32 = 112;
 
 const MODES: [(Mode, &str); 3] = [
     (Mode::Auto, "Automatic"),
@@ -262,6 +263,7 @@ unsafe fn show_folder(hwnd: isize, folder: Option<PathBuf>, status: Option<&str>
         .rposition(|(height, _)| *height <= settings.interface_height);
     select(hwnd, INTERFACE, height.unwrap_or(0));
     check(hwnd, SMOOTH, settings.smooth_picture);
+    check(hwnd, GROUND, settings.new_ground);
     check(hwnd, DRAG, settings.middle_drag);
     check(hwnd, EDGE, settings.edge_scroll);
     check(hwnd, UPDATE, settings.auto_update);
@@ -331,6 +333,7 @@ unsafe fn clicked(hwnd: isize, id: i32) {
                 mode: MODES[selected(hwnd, SCREEN).min(MODES.len() - 1)].0,
                 interface_height: height,
                 smooth_picture: is_checked(hwnd, SMOOTH),
+                new_ground: is_checked(hwnd, GROUND),
                 middle_drag: is_checked(hwnd, DRAG),
                 edge_scroll: is_checked(hwnd, EDGE),
                 auto_update: is_checked(hwnd, UPDATE),
@@ -393,7 +396,7 @@ pub fn show() {
     const INPUT: u32 = CHILD | 0x80 | TAB; // scrolls
     const BUTTON_FACE: i32 = 15;
     const W: i32 = 440;
-    const H: i32 = 368;
+    const H: i32 = 392;
 
     // SAFETY: ordinary window creation. Every string outlives its call, and
     // the window procedure only runs on this thread.
@@ -473,28 +476,30 @@ pub fn show() {
         let size = add("COMBOBOX", "", LIST, 0, INTERFACE, [120, 86, 160, 200]);
         let smooth = "Smooth picture";
         add("BUTTON", smooth, CHECK, 0, SMOOTH, [120, 122, 300, 20]);
+        let ground = "New ground textures";
+        add("BUTTON", ground, CHECK, 0, GROUND, [120, 146, 300, 20]);
         let drag = "Drag the map with the middle mouse button";
-        add("BUTTON", drag, CHECK, 0, DRAG, [120, 146, 300, 20]);
+        add("BUTTON", drag, CHECK, 0, DRAG, [120, 170, 300, 20]);
         let edge = "Scroll at the edges of the screen";
-        add("BUTTON", edge, CHECK, 0, EDGE, [120, 170, 300, 20]);
+        add("BUTTON", edge, CHECK, 0, EDGE, [120, 194, 300, 20]);
         let update = "Update automatically";
-        add("BUTTON", update, CHECK, 0, UPDATE, [120, 194, 300, 20]);
-        add("STATIC", "Players' IPs", CHILD, 0, 0, [16, 228, 100, 18]);
-        add("EDIT", "", INPUT, SUNKEN, PLAYERS, [120, 224, 304, 23]);
-        add("STATIC", "Problem report", CHILD, 0, 0, [16, 260, 100, 18]);
+        add("BUTTON", update, CHECK, 0, UPDATE, [120, 218, 300, 20]);
+        add("STATIC", "Players' IPs", CHILD, 0, 0, [16, 252, 100, 18]);
+        add("EDIT", "", INPUT, SUNKEN, PLAYERS, [120, 248, 304, 23]);
+        add("STATIC", "Problem report", CHILD, 0, 0, [16, 284, 100, 18]);
         // The keys are in the mod's `report.rs`.
         let keys = "Ctrl+Shift+B in a battle";
-        add("STATIC", keys, CHILD, 0, 0, [120, 260, 304, 18]);
-        add("STATIC", "", CHILD, 0, STATUS, [16, 286, 408, 34]);
+        add("STATIC", keys, CHILD, 0, 0, [120, 284, 304, 18]);
+        add("STATIC", "", CHILD, 0, STATUS, [16, 310, 408, 34]);
         add(
             "BUTTON",
             "Install",
             BUTTON | 1,
             0,
             INSTALL,
-            [246, 328, 86, 27],
+            [246, 352, 86, 27],
         );
-        add("BUTTON", "Remove", BUTTON, 0, REMOVE, [338, 328, 86, 27]);
+        add("BUTTON", "Remove", BUTTON, 0, REMOVE, [338, 352, 86, 27]);
 
         const CB_ADDSTRING: u32 = 0x143;
         let options = |list: isize, names: &[&str]| {

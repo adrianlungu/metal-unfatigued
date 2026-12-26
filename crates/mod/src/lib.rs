@@ -4,12 +4,14 @@
 //! used after checking that this is the one known build.
 #![cfg(all(windows, target_arch = "x86"))]
 
+mod background;
 mod camera;
 mod crash;
 mod game;
 mod glide;
 mod ground;
 mod log;
+mod mouse;
 mod network;
 mod particles;
 mod report;
@@ -17,6 +19,7 @@ mod screen;
 mod text;
 mod units;
 mod update;
+mod watchdog;
 mod win32;
 
 /// Rust's prebuilt library refers to this, but Homebrew's MinGW has it under
