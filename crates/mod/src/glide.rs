@@ -1,6 +1,8 @@
 //! The Glide functions: GlideVK's, with a few replaced.
 use crate::win32::*;
-use crate::{camera, crash, game, log, network, particles, report, screen, text, units, update};
+use crate::{
+    camera, crash, game, ground, log, network, particles, report, screen, text, units, update,
+};
 use core::ffi::CStr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
@@ -82,14 +84,18 @@ fn target(name: &CStr) -> usize {
     MU_TARGETS[index].load(Ordering::Acquire)
 }
 
+/// A function only GlideVK has, by its two possible names, or 0 if it is too old.
+pub fn own_function(decorated: &CStr, plain: &CStr) -> usize {
+    // SAFETY: a plain loader call.
+    unsafe {
+        game::address_of(c"glidevk.dll", decorated).max(game::address_of(c"glidevk.dll", plain))
+    }
+}
+
 /// GlideVK's `glidevkText`, or 0 if it is too old to have it.
 fn text_function() -> usize {
     static AT: OnceLock<usize> = OnceLock::new();
-    // SAFETY: a plain loader call.
-    *AT.get_or_init(|| unsafe {
-        let named = |name: &CStr| game::address_of(c"glidevk.dll", name);
-        named(c"_glidevkText@4").max(named(c"glidevkText"))
-    })
+    *AT.get_or_init(|| own_function(c"_glidevkText@4", c"glidevkText"))
 }
 
 pub fn has_text() -> bool {
@@ -176,6 +182,7 @@ extern "system" fn mu_win_open(
         if settings().sharp_text {
             text::install(game);
         }
+        ground::install(game);
         let opened = if settings().widescreen {
             screen::open(game, rest)
         } else {
@@ -195,6 +202,7 @@ extern "system" fn mu_buffer_swap(interval: i32) {
         // game's main thread, between frames.
         unsafe { units::frame(game) };
     }
+    ground::frame();
     report::frame();
 }
 

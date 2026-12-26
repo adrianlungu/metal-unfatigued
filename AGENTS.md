@@ -11,6 +11,8 @@ A mod for Metal Fatigue (2000). See README.md for what it does and how to build 
 
 - When the game's options change, it unloads and reloads `GlideRendEng.dll`, often at another address, and calls
   `grSstWinOpen` again. The mod stays loaded (`game::stay_loaded`) and patches each new copy.
+- The new ground (`ground.rs` in both crates) may only read the game's map. A new battle can put another map at the
+  same address: compare what is drawn with what was read.
 
 ## Release
 

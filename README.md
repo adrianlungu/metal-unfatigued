@@ -2,8 +2,9 @@
 
 Metal Fatigue (2000) on today's screens: widescreen, menus in their right shape, zooming out further, moving
 the map with the middle mouse button, sharper text, and multiplayer that works while a VPN is connected, lists the
-games of people you know and recovers faster from a bad connection. Units no longer turn invisible on Apple
-silicon. It comes with [GlideVK](https://github.com/adrianlungu/GlideVK), which does the drawing.
+games of people you know and recovers faster from a bad connection. The ground of the brown planet has a new
+surface. Units no longer turn invisible on Apple silicon. It comes with
+[GlideVK](https://github.com/adrianlungu/GlideVK), which does the drawing.
 
 It works with the version of the game on GOG and Steam, and changes none of the game's own files. So far it has
 only been tested under Wine on an Apple silicon Mac; it is meant to work on Windows too.
@@ -27,6 +28,9 @@ Setup has the common ones. All of them are in `metal-unfatigued.ini`, next to th
 
 `interface_height` decides how large the toolbar and text are, not how sharp the game is. The game believes its
 screen is that many lines high; the picture is always drawn at the full size of the window or screen.
+
+`new_ground = no` brings the original ground back. The new one is painted while you play: the game's map still
+decides what is where, and its files stay as they are. So far only the brown planet has it.
 
 ## Multiplayer
 
@@ -52,6 +56,8 @@ Needs Rust with the `i686-pc-windows-gnu` target, and MinGW-w64.
 
 - `crates/core`: settings, screen layout, installing. Runs and is tested anywhere.
 - `crates/mod`: the `glide2x.dll` the game loads. It adjusts the running game and passes drawing on to GlideVK.
+- `crates/mod/ground.bin`: the materials of the new ground, made with an image generator (Z-Image Turbo) from
+  descriptions only, without any of the game's pictures. `crates/core/src/ground.rs` describes the file.
 - `crates/setup`: the setup program, with the mod and GlideVK inside.
 
 ## License

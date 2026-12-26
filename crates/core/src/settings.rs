@@ -24,6 +24,7 @@ pub struct Settings {
     pub sharp_text: bool,
     /// Smooth edges and distant ground, or the pixels as GlideVK draws them.
     pub smooth_picture: bool,
+    pub new_ground: bool,
     pub middle_drag: bool,
     /// In percent: 100 keeps the ground under the hand.
     pub drag_speed: u32,
@@ -52,6 +53,7 @@ impl Default for Settings {
             interface_height: 720,
             sharp_text: true,
             smooth_picture: true,
+            new_ground: true,
             middle_drag: true,
             drag_speed: 100,
             drag_inverted: false,
@@ -102,6 +104,7 @@ impl Settings {
                 "widescreen" => set(&mut s.widescreen),
                 "sharp_text" => set(&mut s.sharp_text),
                 "smooth_picture" => set(&mut s.smooth_picture),
+                "new_ground" => set(&mut s.new_ground),
                 "middle_drag" => set(&mut s.middle_drag),
                 "drag_inverted" => set(&mut s.drag_inverted),
                 "edge_scroll" => set(&mut s.edge_scroll),
@@ -165,6 +168,8 @@ impl Settings {
              interface_height = {}\r\n\
              sharp_text = {}\r\n\
              smooth_picture = {}\r\n\
+             ; repaints the ground of some planets with new materials\r\n\
+             new_ground = {}\r\n\
              \r\n\
              [camera]\r\n\
              middle_drag = {}\r\n\
@@ -191,6 +196,7 @@ impl Settings {
             self.interface_height,
             yes(self.sharp_text),
             yes(self.smooth_picture),
+            yes(self.new_ground),
             yes(self.middle_drag),
             self.drag_speed,
             yes(self.drag_inverted),
@@ -218,6 +224,7 @@ mod tests {
             interface_height: 800,
             sharp_text: false,
             smooth_picture: false,
+            new_ground: false,
             middle_drag: false,
             drag_speed: 150,
             drag_inverted: true,

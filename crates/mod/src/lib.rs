@@ -8,6 +8,7 @@ mod camera;
 mod crash;
 mod game;
 mod glide;
+mod ground;
 mod log;
 mod network;
 mod particles;

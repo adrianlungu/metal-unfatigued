@@ -7,8 +7,8 @@ cd "$(dirname "$0")/.."
 
 # GLIDEVK=file builds with a GlideVK that is not released yet, for testing.
 glidevk=vendor/glidevk.dll
-url=https://github.com/adrianlungu/GlideVK/releases/download/v0.1.5/glide2x.dll
-sum=9307b9ff0e3e85f4155fb3209caea32054411a9dd8b0b947ecceb0a1b33c48e2
+url=https://github.com/adrianlungu/GlideVK/releases/download/v0.1.6/glide2x.dll
+sum=730f7c1051d4153998d7715da83b964a0a0820a46c364f059cabdb984df42e4a
 if [ -n "${GLIDEVK:-}" ]; then
     export UNFATIGUED_GLIDEVK_FILE="$GLIDEVK"
 else
