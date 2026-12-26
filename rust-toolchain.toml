@@ -1,0 +1,8 @@
+# Not simply the newest: 1.101 keeps thread-locals in the DLL's own TLS section,
+# and the linker in Ubuntu 24.04 (binutils 2.41) breaks those when the DLL is
+# loaded at another address. scripts/build.sh checks for it.
+[toolchain]
+channel = "1.92"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
+targets = ["i686-pc-windows-gnu"]

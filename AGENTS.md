@@ -15,7 +15,8 @@ A mod for Metal Fatigue (2000). See README.md for what it does and how to build 
 ## Release
 
 Raise `version` in `Cargo.toml`, commit, and push an annotated tag `vX.Y.Z`. Its message becomes the release's notes.
-GitHub builds and publishes it. Every installed copy then updates itself: `latest.txt` of the latest release has the
+GitHub builds and publishes it. Before tagging, install the `setup` artifact of the build on `main` and start a
+battle with it: GitHub's compiler is not yours, and a version that crashes installs itself everywhere. Every installed copy then updates itself: `latest.txt` of the latest release has the
 version and hash, and `crates/setup/src/update.rs` reads it. Never rename the two files of a release. Try an update
 before: `UNFATIGUED_RELEASES=http://127.0.0.1:8000/releases scripts/build.sh` makes a Setup that looks there.
 

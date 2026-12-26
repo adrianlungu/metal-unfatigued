@@ -20,6 +20,11 @@ fi
 target=i686-pc-windows-gnu
 cargo build --release --target $target -p unfatigued-mod
 export UNFATIGUED_MOD="$PWD/target/$target/release/unfatigued.dll"
+# fs:0x2c is Windows' own thread-local storage; see rust-toolchain.toml.
+if [ "$(i686-w64-mingw32-objdump -d -M intel "$UNFATIGUED_MOD" | grep -c 'fs:0x2c')" != 0 ]; then
+    echo "the mod uses the DLL's own TLS section, and would crash with some linkers" >&2
+    exit 1
+fi
 cargo build --release --target $target -p unfatigued-setup
 mkdir -p dist
 setup=Metal-Unfatigued-Setup.exe

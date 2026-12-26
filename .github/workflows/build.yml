@@ -31,8 +31,7 @@ jobs:
 
       - name: Install Rust and MinGW-w64
         run: |
-          rustup toolchain install stable --profile minimal --component clippy,rustfmt --target "$TARGET"
-          rustup default stable
+          rustup toolchain install # the one in rust-toolchain.toml
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends gcc-mingw-w64-i686
 
